@@ -31,7 +31,7 @@ Supported statistics/indicators are:
 
 ## Compatibility
 
-Requires Python 3.9+. CI tests against Python 3.10, 3.11, 3.12, and 3.13.
+Requires Python 3.11+; see the classifiers on PyPI for the tested versions.
 
 ## License
 
