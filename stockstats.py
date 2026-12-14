@@ -2208,6 +2208,14 @@ class StockDataFrame(pd.DataFrame):
         for handler in self.handler.values():
             _call_handler(handler)
 
+    def _replace_with(self, other):
+        """replace the content of this frame in place.
+
+        pandas deprecated the ``inplace`` keyword (PDEP-8), so the
+        in-place variants of the drop helpers apply the result here.
+        """
+        self._update_inplace(other)
+
     def drop_column(self, names=None, inplace=False):
         """drop column by the name
 
@@ -2216,8 +2224,9 @@ class StockDataFrame(pd.DataFrame):
         """
         if self.empty:
             return self
-        ret = self.drop(names, axis=1, inplace=inplace)
-        if inplace is True:
+        ret = self.drop(names, axis=1)
+        if inplace:
+            self._replace_with(ret)
             return self
         return wrap(ret)
 
@@ -2227,8 +2236,9 @@ class StockDataFrame(pd.DataFrame):
         :return: StockDataFrame
         """
         tail = self.tail(n).index
-        ret = self.drop(tail, inplace=inplace)
+        ret = self.drop(tail)
         if inplace:
+            self._replace_with(ret)
             return self
         return wrap(ret)
 
@@ -2238,8 +2248,9 @@ class StockDataFrame(pd.DataFrame):
         :return: StockDataFrame
         """
         head = self.head(n).index
-        ret = self.drop(head, inplace=inplace)
-        if inplace is True:
+        ret = self.drop(head)
+        if inplace:
+            self._replace_with(ret)
             return self
         return wrap(ret)
 
@@ -2377,12 +2388,26 @@ class StockDataFrame(pd.DataFrame):
         if isinstance(value, StockDataFrame):
             return value
         elif isinstance(value, pd.DataFrame):
+            value = _drop_single_ticker_level(value)
             value = value.rename(_lower_col_name, axis="columns")
             if index_column in value.columns:
-                value.set_index(index_column, inplace=True)
+                value = value.set_index(index_column)
             ret = StockDataFrame(value)
             return ret
         return value
+
+
+def _drop_single_ticker_level(df):
+    """flatten the (Price, Ticker) columns yfinance returns for one ticker.
+
+    Adding a column with a plain string key to a frame with MultiIndex
+    columns is deprecated in pandas 3.1. Frames with several tickers are
+    left untouched.
+    """
+    columns = df.columns
+    if columns.nlevels == 2 and columns.get_level_values(1).nunique() == 1:
+        return df.droplevel(1, axis="columns")
+    return df
 
 
 def _lower_col_name(name):

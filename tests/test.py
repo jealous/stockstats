@@ -26,7 +26,9 @@
 from __future__ import unicode_literals
 
 import os
+import warnings
 from unittest import TestCase
+from unittest.mock import patch
 
 import pandas as pd
 import yfinance as yf
@@ -700,7 +702,7 @@ class StockDataFrameTest(TestCase):
 
     def test_get_cci(self):
         stock = self._supor.within(20160701, 20160831)
-        stock.drop("amount", axis=1, inplace=True)
+        stock.drop_column("amount", inplace=True)
         stock.get("cci_14")
         stock.get("cci")
         assert_that(stock.loc[20160817, "cci"], near_to(50))
@@ -1572,3 +1574,149 @@ class StockDataFrameTest(TestCase):
 
         assert_that(stock.loc[20110125, "qqe_14,5"], near_to(44.603))
         assert_that(stock.loc[20110125, "qqe_10,4"], near_to(39.431))
+
+
+class PandasInplaceDeprecationTest(TestCase):
+    """pandas 3.1 deprecates the ``inplace`` keyword (PDEP-8) and pandas 4
+    removes it. Simulate both behaviors on whatever pandas is installed."""
+
+    @staticmethod
+    def _frame():
+        return pd.DataFrame({
+            "date": pd.date_range("2026-01-01", periods=10),
+            "open": range(10), "high": range(1, 11), "low": range(10),
+            "close": [float(x) for x in range(10)], "volume": [100] * 10,
+        })
+
+    def _simulate_pandas(self, version):
+        """make DataFrame.drop / set_index behave like the given pandas.
+
+        3.1: passing ``inplace`` emits a DeprecationWarning.
+        4: passing ``inplace`` raises TypeError.
+        """
+        for name in ("drop", "set_index"):
+            original = getattr(pd.DataFrame, name)
+
+            def guarded(df, *args, _orig=original, _name=name, **kwargs):
+                if "inplace" in kwargs:
+                    msg = (f"The inplace keyword in DataFrame.{_name} "
+                           "is deprecated (PDEP-8)")
+                    if version == "4":
+                        raise TypeError(
+                            f"{_name}() got an unexpected keyword "
+                            "argument 'inplace'")
+                    warnings.warn(msg, DeprecationWarning, stacklevel=2)
+                return _orig(df, *args, **kwargs)
+
+            patcher = patch.object(pd.DataFrame, name, guarded)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def _for_each_pandas(self, check):
+        for version in ("3.1", "4"):
+            with self.subTest(pandas=version):
+                with patch.object(pd.DataFrame, "drop", pd.DataFrame.drop), \
+                        patch.object(pd.DataFrame, "set_index",
+                                     pd.DataFrame.set_index):
+                    self._simulate_pandas(version)
+                    with warnings.catch_warnings():
+                        warnings.simplefilter("error", DeprecationWarning)
+                        check()
+
+    def test_simulation_detects_the_old_behavior(self):
+        # guard against the simulation silently doing nothing
+        self._simulate_pandas("4")
+        with self.assertRaises(TypeError):
+            self._frame().set_index("date", inplace=True)
+        with self.assertRaises(TypeError):
+            self._frame().drop("open", axis=1, inplace=True)
+
+    def test_wrap(self):
+        def check():
+            stock = wrap(self._frame())
+            assert_that(stock.index.name, equal_to("date"))
+            assert_that(stock.keys(), not_has("date"))
+
+        self._for_each_pandas(check)
+
+    def test_drop_column_inplace(self):
+        def check():
+            stock = wrap(self._frame())
+            ret = stock.drop_column("open", inplace=True)
+            assert_that(ret is stock, equal_to(True))
+            assert_that(stock.keys(), not_has("open"))
+
+        self._for_each_pandas(check)
+
+    def test_drop_tail_inplace(self):
+        def check():
+            stock = wrap(self._frame())
+            ret = stock.drop_tail(2, inplace=True)
+            assert_that(ret is stock, equal_to(True))
+            assert_that(stock, has_length(8))
+
+        self._for_each_pandas(check)
+
+    def test_drop_head_inplace(self):
+        def check():
+            stock = wrap(self._frame())
+            ret = stock.drop_head(2, inplace=True)
+            assert_that(ret is stock, equal_to(True))
+            assert_that(stock, has_length(8))
+            assert_that(stock.iloc[0]["open"], equal_to(2))
+
+        self._for_each_pandas(check)
+
+    def test_drop_helpers_not_inplace(self):
+        def check():
+            stock = wrap(self._frame())
+            stock.drop_column("open")
+            stock.drop_tail(2)
+            stock.drop_head(2)
+            assert_that(stock, has_length(10))
+            assert_that(stock.keys(), has_items("open"))
+
+        self._for_each_pandas(check)
+
+
+class MultiIndexColumnsTest(TestCase):
+    """yfinance returns (Price, Ticker) columns. Adding a column to such a
+    frame with a plain string key is deprecated in pandas 3.1."""
+
+    @staticmethod
+    def _flat():
+        return pd.DataFrame({
+            "Open": range(40), "High": range(1, 41), "Low": range(40),
+            "Close": [float(x) for x in range(40)], "Volume": [100] * 40,
+        }, index=pd.date_range("2026-01-01", periods=40, name="Date"))
+
+    def _yfinance_like(self, tickers=("ABC",)):
+        frames = {t: self._flat() for t in tickers}
+        df = pd.concat(frames, axis=1).swaplevel(axis=1)
+        df.columns.names = ["Price", "Ticker"]
+        return df.sort_index(axis=1)
+
+    def test_single_ticker_level_is_dropped_on_wrap(self):
+        stock = wrap(self._yfinance_like())
+        assert_that(stock.columns.nlevels, equal_to(1))
+        assert_that(list(stock.columns),
+                    has_items("open", "high", "low", "close", "volume"))
+
+    def test_indicators_match_flat_frame(self):
+        stock = wrap(self._yfinance_like())
+        expected = wrap(self._flat())
+        for name in ("close_20_dma", "macd", "rsi", "kdjk"):
+            assert_that(stock[name].tolist(),
+                        equal_to(expected[name].tolist()), name)
+
+    def test_adding_columns_raises_no_warning(self):
+        stock = wrap(self._yfinance_like())
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            stock["close_20_dma"]
+            stock["boll"]
+
+    def test_multiple_tickers_are_left_alone(self):
+        df = self._yfinance_like(("ABC", "XYZ"))
+        stock = wrap(df)
+        assert_that(stock.columns.nlevels, equal_to(2))
