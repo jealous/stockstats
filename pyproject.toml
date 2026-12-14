@@ -8,16 +8,18 @@ dynamic = ["version"]
 description = "DataFrame with inline stock statistics support."
 readme = {file = "README.md", content-type = "text/markdown"}
 license = "BSD-3-Clause"
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 authors = [
     {name = "Cedric Zhuang", email = "jealous@163.com"},
 ]
 keywords = ["stock", "statistics", "indicator"]
 classifiers = [
     "Programming Language :: Python",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Programming Language :: Python :: Implementation :: CPython",
     "Natural Language :: English",
     "Intended Audience :: Developers",
@@ -27,8 +29,8 @@ classifiers = [
     "Topic :: Utilities",
 ]
 dependencies = [
-    "numpy>=1.16.6",
-    "pandas>=0.24.2",
+    "numpy>=1.26",
+    "pandas>=2.1",
 ]
 
 [project.urls]
