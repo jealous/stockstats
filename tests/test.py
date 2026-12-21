@@ -391,6 +391,57 @@ class StockDataFrameTest(TestCase):
         assert_that(sum(cross), equal_to(1))
         assert_that(cross.loc[20110114], equal_to(True))
 
+    def test_column_compare_number(self):
+        stock = self.get_stock_30days()
+        close = stock["close"]
+        for op, expected in (
+            ("ge", close >= 12.5),
+            ("gt", close > 12.5),
+            ("le", close <= 12.5),
+            ("lt", close < 12.5),
+            ("eq", close == 12.5),
+            ("ne", close != 12.5),
+        ):
+            result = stock[f"close_{op}_12.5"]
+            assert_that(list(result), equal_to(list(expected)))
+        assert_that(0 < sum(stock["close_ge_12.5"]) < len(close))
+
+    def test_column_compare_number_after_indicator(self):
+        stock = self.get_stock_30days()
+        rsi = stock["rsi_6"]
+        overbought = stock["rsi_6_ge_70"]
+        assert_that(list(overbought), equal_to(list(rsi >= 70)))
+        assert_that(list(stock["rsi_ge_70"]),
+                    equal_to(list(stock["rsi"] >= 70)))
+
+    def test_column_compare_negative_number(self):
+        stock = self.get_stock_30days()
+        assert_that(sum(stock["close_gt_-1"]), equal_to(len(stock)))
+        assert_that(sum(stock["close_lt_-1"]), equal_to(0))
+
+    def test_column_compare_columns(self):
+        stock = self.get_stock_30days()
+        result = stock["close_ge_open"]
+        assert_that(list(result),
+                    equal_to(list(stock["close"] >= stock["open"])))
+
+    def test_column_compare_num_column(self):
+        stock = self.get_stock_30days()
+        assert_that(list(stock["close_ge_num_12"]),
+                    equal_to(list(stock["close"] >= 12)))
+
+    def test_column_cross_number(self):
+        stock = self.get_stock_30days()
+        above = stock["close"] > 12.5
+        up = stock["close_xu_12.5"]
+        down = stock["close_xd_12.5"]
+        either = stock["close_x_12.5"]
+        crossed = above.astype(int).diff().fillna(0)
+        assert_that(list(up), equal_to(list(crossed > 0)))
+        assert_that(list(down), equal_to(list(crossed < 0)))
+        assert_that(list(either), equal_to(list(crossed != 0)))
+        assert_that(sum(either), greater_than(0))
+
     def test_column_sma(self):
         stock = self.get_stock_20days()
         sma_2 = stock["open_2_sma"]
