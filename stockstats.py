@@ -2235,8 +2235,7 @@ class StockDataFrame(pd.DataFrame):
 
         :return: StockDataFrame
         """
-        tail = self.tail(n).index
-        ret = self.drop(tail)
+        ret = self.iloc[:len(self) - len(self.tail(n))].copy()
         if inplace:
             self._replace_with(ret)
             return self
@@ -2247,8 +2246,7 @@ class StockDataFrame(pd.DataFrame):
 
         :return: StockDataFrame
         """
-        head = self.head(n).index
-        ret = self.drop(head)
+        ret = self.iloc[len(self.head(n)):].copy()
         if inplace:
             self._replace_with(ret)
             return self
