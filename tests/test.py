@@ -217,6 +217,22 @@ class StockDataFrameTest(TestCase):
         assert_that(stock["cr_26-ma2"].loc[20110331], near_to(117.1488))
         assert_that(stock["cr_26-ma3"].loc[20110331], near_to(111.5195))
 
+    def test_cr_gap_up_run_is_nan_not_inf(self):
+        # Every low stays above yesterday's middle price, so the CR
+        # denominator is 0 and CR is undefined: NaN, not inf.
+        closes = [10.0 + 2 * i for i in range(40)]
+        stock = StockDataFrame(pd.DataFrame({
+            "open": closes,
+            "high": [c + 0.5 for c in closes],
+            "low": [c - 0.5 for c in closes],
+            "close": closes,
+            "volume": [1000] * len(closes),
+        }))
+        cr = stock["cr"]
+        # Once the 26-day window is full of gap-up days, CR is NaN, not inf.
+        assert_that(cr.iloc[26:].notna().any(), equal_to(False))
+        assert_that(stock["cr-ma1"].iloc[-5:].notna().any(), equal_to(False))
+
     def test_column_permutation(self):
         stock = self.get_stock_20days()
         amount_p = stock["volume_-1_d_-3,-2,-1_p"]
