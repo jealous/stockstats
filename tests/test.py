@@ -1113,6 +1113,15 @@ class StockDataFrameTest(TestCase):
         assert_that(stock, has_length(20))
         assert_that(stock.iloc[-1].name, equal_to(20040913))
 
+    def test_drop_head_and_tail_with_repeated_index(self):
+        data = pd.DataFrame(
+            {'date': ['a', 'a', 'b', 'b', 'b'], 'close': [1, 2, 3, 4, 5]})
+        for inplace in (False, True):
+            head = wrap(data.copy()).drop_head(1, inplace=inplace)
+            assert_that(list(head['close']), contains_exactly(2, 3, 4, 5))
+            tail = wrap(data.copy()).drop_tail(1, inplace=inplace)
+            assert_that(list(tail['close']), contains_exactly(1, 2, 3, 4))
+
     def test_aroon(self):
         stock = self._supor[:50]
         _ = stock["aroon"]
