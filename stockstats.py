@@ -2105,13 +2105,7 @@ class StockDataFrame(pd.DataFrame):
         self[meta.name_ex("s")] = self.to_series(out_qqe_short)
 
     def _get_num(self, meta):
-        split = meta.name.split(",")
-        decimal_places = 0.0
-        if len(split) > 1:
-            decimal_places_str = split[1]
-            power = pow(0.1, len(decimal_places_str))
-            decimal_places = float(decimal_places_str) * power
-        self[meta.name] = meta.int0 + decimal_places
+        self[meta.name] = float(meta.windows.replace(",", "."))
 
     def to_series(self, arr: Union[list, np.ndarray]) -> pd.Series:
         return pd.Series(arr, index=self.close.index).fillna(0)
