@@ -1439,6 +1439,15 @@ class StockDataFrameTest(TestCase):
         assert_that(cti[20110131], near_to(-0.043))
         assert_that(cti[20110215], near_to(0.5006))
 
+    @staticmethod
+    def test_cti_of_large_integer_volume():
+        import numpy as np
+        volume = [31, 45, 38, 42, 49, 33, 47, 36, 44, 39, 48, 41]
+        volume = np.array(volume, dtype=np.int64) * 100_000_000
+        stock = StockDataFrame.retype(pd.DataFrame(dict(volume=volume)))
+        expected = np.corrcoef(np.arange(12), volume)[0, 1]
+        assert_that(stock["volume_12_cti"].iloc[-1], near_to(expected))
+
     def test_ftr(self):
         stock = self.get_stock_90days()
         f = stock["ftr"]
