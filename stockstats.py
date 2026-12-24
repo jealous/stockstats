@@ -1331,7 +1331,7 @@ class StockDataFrame(pd.DataFrame):
     @classmethod
     def linear_reg(cls, series, window, correlation=False):
         window = cls.get_int_positive(window)
-        arr = series.values
+        arr = series.values.astype(np.float64, copy=False)
         n = len(arr)
 
         if window > n:
