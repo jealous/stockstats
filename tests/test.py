@@ -840,6 +840,16 @@ class StockDataFrameTest(TestCase):
         assert_that(mfi_15.loc[first], near_to(0.5))
         assert_that(mfi_15.loc[last], near_to(0.6733))
 
+    def test_missing_volume_counts_as_zero(self):
+        missing = self.get_stock_90days()
+        missing.loc[20110214, 'volume'] = float('nan')
+        zero = self.get_stock_90days()
+        zero.loc[20110214, 'volume'] = 0
+
+        for name in ('mfi', 'vr', 'obv'):
+            assert_that(missing[name].equals(zero[name]), equal_to(True))
+        assert_that(missing['mfi'].loc[20110331], near_to(0.7144))
+
     def test_mfi_with_amount(self):
         mfi = self._supor['mfi']
         assert_that(mfi.loc[20160817], near_to(0.48265))

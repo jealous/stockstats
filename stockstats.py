@@ -432,7 +432,7 @@ class StockDataFrame(pd.DataFrame):
         n = len(arr)
         out = np.zeros(n, dtype=float)
         # Use cumsum for efficient rolling sum
-        cumsum = np.cumsum(arr)
+        cumsum = np.nancumsum(arr)
         # For positions >= window, subtract cumsum[i-window] from cumsum[i]
         out[window:] = cumsum[window:] - cumsum[:-window]
         # For positions < window, just use cumsum (partial window)
@@ -1324,7 +1324,7 @@ class StockDataFrame(pd.DataFrame):
         direction = np.sign(diff)
         steps = np.zeros(n, dtype=float)
         steps[1:] = direction * vol_arr[1:]
-        out = np.cumsum(steps)
+        out = np.nancumsum(steps)
 
         return pd.Series(out, index=close.index, name="obv")
 
