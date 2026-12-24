@@ -62,7 +62,9 @@ Your data should contain these columns (case-insensitive):
 * `high`: the highest price of the interval
 * `low`: the lowest price of the interval
 * `volume`: the volume of stocks traded during the interval
-* `date`: timestamp of the record, optional (used as index by default)
+* `date`: timestamp of the record, optional (used as index by default).
+  A `Date` column is also used as the index and stays available as
+  `df['Date']`, if the data still has a `RangeIndex`
 
 You can specify the index column name in `wrap` or `retype`. Use `unwrap`
 to convert back to a plain `pandas.DataFrame`.
