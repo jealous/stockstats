@@ -995,10 +995,10 @@ class StockDataFrame(pd.DataFrame):
         # p2 is the summed downside vs yesterday's middle price. In a gap-up
         # run where no low dips below it, p2 is 0 and CR is undefined; report
         # NaN instead of inf (which also poisoned the CR moving averages).
-        cr = pd.Series(
-            np.divide(p1, p2, out=np.full(len(p1), np.nan), where=p2 != 0) * 100,
-            index=self.index,
+        ratio = np.divide(
+            p1, p2, out=np.full(len(p1), np.nan), where=p2 != 0
         )
+        cr = pd.Series(ratio * 100, index=self.index)
         self[name] = cr
         self[f"{name}-ma1"] = self._shifted_cr_sma(cr, self.CR_MA[0])
         self[f"{name}-ma2"] = self._shifted_cr_sma(cr, self.CR_MA[1])
