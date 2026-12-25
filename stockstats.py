@@ -2128,6 +2128,7 @@ class StockDataFrame(pd.DataFrame):
             ret = m.group(1, 2, 3)
         return ret
 
+    NUMBER_MATCH_STR = r"[+-]?(\d+\.?\d*|\.\d+)"
     CROSS_COLUMN_MATCH_STR = "(.+)_(x|xu|xd)_(.+)"
     COMPARE_COLUMN_MATCH_STR = "(.+)_(le|ge|lt|gt|eq|ne)_(.+)"
 
@@ -2170,9 +2171,15 @@ class StockDataFrame(pd.DataFrame):
         self[key] = self._col_diff(key_to_delta)
         return self[key]
 
+    def _operand(self, name):
+        """a column, or a plain number like ``70`` or ``-0.5`` as a constant"""
+        if re.fullmatch(self.NUMBER_MATCH_STR, name):
+            return float(name)
+        return self[name]
+
     def _get_cross(self, key):
         left, op, right = StockDataFrame.parse_cross_column(key)
-        lt_series = self[left] > self[right]
+        lt_series = self._operand(left) > self._operand(right)
         # noinspection PyTypeChecker
         different = np.zeros_like(lt_series)
         if len(different) > 1:
@@ -2189,18 +2196,19 @@ class StockDataFrame(pd.DataFrame):
 
     def _get_compare(self, key):
         left, op, right = StockDataFrame.parse_compare_column(key)
+        left, right = self._operand(left), self._operand(right)
         if op == "le":
-            self[key] = self[left] <= self[right]
+            self[key] = left <= right
         elif op == "ge":
-            self[key] = self[left] >= self[right]
+            self[key] = left >= right
         elif op == "lt":
-            self[key] = self[left] < self[right]
+            self[key] = left < right
         elif op == "gt":
-            self[key] = self[left] > self[right]
+            self[key] = left > right
         elif op == "eq":
-            self[key] = self[left] == self[right]
+            self[key] = left == right
         elif op == "ne":
-            self[key] = self[left] != self[right]
+            self[key] = left != right
         return self[key]
 
     def init_all(self):

@@ -1078,6 +1078,10 @@ Examples:
 Use patterns `<A>_le_<B>`, `<A>_ge_<B>`, `<A>_lt_<B>`, `<A>_gt_<B>`,
 `<A>_eq_<B>`, `<A>_ne_<B>` for comparing two columns.
 
+`<B>` can also be a plain number, for example `rsi_ge_70`, `close_gt_12.5`
+or `macd_lt_-0.5`.  The cross patterns accept a number too, such as
+`rsi_xu_50` for RSI crossing up 50.
+
 #### Count of Non-Zero Value
 
 Count non-zero values of a specific range. It requires a column and a window.
