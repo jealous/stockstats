@@ -1026,7 +1026,12 @@ Shift the column backward or forward. It takes 2 parameters:
 * the name of the column to shift
 * periods to shift, can be negative
 
-We fill the head and tail with the nearest data.
+The `_s` suffix repeats the first value for gaps at the start and the last
+value for gaps at the end, rather than introducing `NaN` values. For example,
+`close_-1_s` requests the previous close, and `close_2_s` requests the close
+two rows ahead. To leave those gaps as `NaN`, use pandas with the opposite
+offset sign: `df['close'].shift(1)` for the previous close or
+`df['close'].shift(-2)` for the close two rows ahead.
 
 See the example below:
 
