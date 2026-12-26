@@ -1785,7 +1785,13 @@ class StockDataFrame(pd.DataFrame):
             last_kama = 0.0
 
         for i in range(window, n):
-            cur = smoothing[i] * (col_arr[i] - last_kama) + last_kama
+            if np.isnan(last_kama):
+                # no price so far, start from the current one
+                cur = col_arr[i]
+            elif np.isnan(col_arr[i]):
+                cur = last_kama
+            else:
+                cur = smoothing[i] * (col_arr[i] - last_kama) + last_kama
             kama[i] = cur
             last_kama = cur
 
