@@ -882,6 +882,14 @@ class StockDataFrameTest(TestCase):
         assert_that(kama_2.loc[20110331], near_to(13.2778))
 
     @staticmethod
+    def test_kama_carries_over_missing_close():
+        close = [float("nan"), 2.0, 3.0, 4.0, float("nan"), 6.0, 7.0]
+        kama = stockstats.wrap(pd.DataFrame({"close": close}))["close_2_kama"]
+        assert_that(bool(isnan(kama.iloc[0])), equal_to(True))
+        assert_that(kama.iloc[4], equal_to(kama.iloc[3]))
+        assert_that(kama.iloc[2:].isna().any(), equal_to(False))
+
+    @staticmethod
     def test_kama_straight_line():
         import numpy as np
         close = np.arange(1.0, 21.0)
