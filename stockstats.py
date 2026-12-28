@@ -741,6 +741,9 @@ class StockDataFrame(pd.DataFrame):
         self[meta.name] = supertrend
         self[f"{meta.name}_ub"] = final_ub
         self[f"{meta.name}_lb"] = final_lb
+        # ``supertrend_ub_10`` names the same bands, like ``boll_ub_10``
+        self[meta.name_ex("_ub")] = final_ub
+        self[meta.name_ex("_lb")] = final_lb
 
     def _get_ssl(self, meta: _Meta):
         """SSL Channel (Securement Stop Loss Channel)
