@@ -9,6 +9,7 @@ partial-window fallback to defaults.
 
 from unittest import TestCase
 
+import pandas as pd
 import stockstats
 from hamcrest import (
     assert_that,
@@ -163,3 +164,13 @@ class MetaAndNamesTest(TestCase):
         assert_that(StockDataFrame.get_int_positive(0), equal_to(0))
         assert_that(StockDataFrame.get_int_positive("5"), equal_to(5))
         assert_that(StockDataFrame.get_int_positive(5), equal_to(5))
+
+    def test_compare_with_decimal_number_column(self):
+        stock = StockDataFrame.retype(
+            pd.DataFrame(dict(close=[-1.5, 0.3, -0.5])))
+        assert_that(stock["close_eq_num_-1,5"].tolist(),
+                    contains_exactly(True, False, False))
+        assert_that(stock["close_eq_num_-0,5"].tolist(),
+                    contains_exactly(False, False, True))
+        assert_that(stock["close_eq_num_0,3"].tolist(),
+                    contains_exactly(False, True, False))
