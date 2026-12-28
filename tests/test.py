@@ -1106,6 +1106,13 @@ class StockDataFrameTest(TestCase):
             stockstats.set_dft_window("supertrend", orig)
         assert_that(st_10.tolist(), equal_to(ref.tolist()))
 
+    def test_supertrend_band_custom_window(self):
+        for band in ("ub", "lb"):
+            stock = self.get_stock_90days()
+            values = stock[f"supertrend_{band}_10"]
+            expected = stock[f"supertrend_10_{band}"]
+            assert_that(values.tolist(), equal_to(expected.tolist()))
+
     def test_ao(self):
         stock = self.get_stock_90days()
         ao = stock["ao"]
