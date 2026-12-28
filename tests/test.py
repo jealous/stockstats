@@ -150,6 +150,11 @@ class StockDataFrameTest(TestCase):
         assert_that(count.loc[20110113], equal_to(3))
         assert_that(count.loc[20110111], equal_to(4))
 
+    def test_column_count_skips_missing_values(self):
+        stock = wrap(pd.DataFrame({'res': [1.0, float('nan'), 0.0, 2.0]}))
+        assert_that(list(stock['res_4_c']), contains_exactly(1, 1, 1, 2))
+        assert_that(list(stock['res_4_fc']), contains_exactly(2, 1, 1, 1))
+
     def test_column_delta(self):
         stock = self.get_stock_20days()
         open_d = stock["open_-1_d"]
