@@ -712,6 +712,12 @@ class StockDataFrame(pd.DataFrame):
         supertrend = np.zeros_like(basic_ub)
         direction = np.zeros_like(basic_ub)  # 1 for Up, -1 for Down
 
+        # The first bar has an ATR but no prior bands to carry forward.
+        final_ub[0] = basic_ub[0]
+        final_lb[0] = basic_lb[0]
+        supertrend[0] = final_ub[0]
+        direction[0] = -1
+
         # 3. The Recursive Loop (Optimized by using raw NumPy arrays)
         # Faster than .apply() because it avoids Pandas overhead per row.
         for i in range(1, len(close)):
