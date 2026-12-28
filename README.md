@@ -105,7 +105,7 @@ print(df[['boll', 'boll_ub', 'boll_lb']].tail())
 golden_cross = df['close_10_sma_xu_close_50_sma']  # 10 SMA crosses above 50 SMA
 
 # comparison operators
-overbought = df['rsi_ge_70']  # True when RSI >= 70
+overbought = df['rsi_ge_num_70']  # True when RSI >= 70
 ```
 
 ### Initialize all indicators with shortcuts
