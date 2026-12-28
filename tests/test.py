@@ -117,6 +117,12 @@ class StockDataFrameTest(TestCase):
         assert_that(len(stock["volume_delta"]), greater_than(1))
         assert_that(stock.loc[20141219]["volume_delta"], equal_to(-63383600))
 
+    def test_delta_of_delta(self):
+        stock = self.get_stock_20days()
+        expected = stock["close_delta"].diff().fillna(0.0)
+        actual = stock["close_delta_delta"]
+        assert_that(actual.tolist(), equal_to(expected.tolist()))
+
     def test_must_have_positive_int(self):
         def do():
             self._supor.get_int_positive("-54")

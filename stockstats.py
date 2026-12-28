@@ -2179,7 +2179,7 @@ class StockDataFrame(pd.DataFrame):
         return ret
 
     def _get_delta(self, key):
-        key_to_delta = key.replace("_delta", "")
+        key_to_delta = key[:-len("_delta")]
         self[key] = self._col_diff(key_to_delta)
         return self[key]
 
