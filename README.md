@@ -750,7 +750,7 @@ Examples:
 
 #### [CHOP - Choppiness Index](https://www.tradingview.com/education/choppinessindex/)
 
-The Choppiness Index determines if the market is choppy.
+The Choppiness Index determines if the market is choppy. The window must be at least 2.
 
 It has a parameter for window size. The default window is 14. Change it with
 `set_dft_window('chop', n)`.

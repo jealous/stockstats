@@ -1621,6 +1621,8 @@ class StockDataFrame(pd.DataFrame):
         MaxHi(n) = The highest high over past n bars
         """
         window = meta.as_int
+        if window < 2:
+            raise ValueError("CHOP requires a window of at least 2")
         atr = self._atr(1)
         atr_sum = self.mov_sum(atr, window).values
         high = self.mov_max(self.high, window).values
