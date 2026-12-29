@@ -1827,9 +1827,9 @@ class StockDataFrame(pd.DataFrame):
         lowest[window - 1:] = sw.min(axis=1)
 
         width = highest - lowest
-        width = np.maximum(width, 0.001)
-
-        position = ((mp - lowest) / width) - 0.5
+        # a window without any price change is neutral
+        position = np.divide(mp - lowest, width,
+                             out=np.full(n, 0.5), where=width != 0) - 0.5
 
         size = high.size
         result = np.zeros(size)
