@@ -464,6 +464,23 @@ class StockDataFrameTest(TestCase):
         assert_that(list(either), equal_to(list(crossed != 0)))
         assert_that(sum(either), greater_than(0))
 
+    def test_column_cross_skips_missing_prices(self):
+        stock = wrap(pd.DataFrame({"close": [11., None, 11., 9., 11.]}))
+        assert_that(list(stock["close_x_10"]),
+                    equal_to([False, False, False, True, True]))
+        assert_that(list(stock["close_xu_10"]),
+                    equal_to([False, False, False, False, True]))
+        assert_that(list(stock["close_xd_10"]),
+                    equal_to([False, False, False, True, False]))
+
+    def test_column_cross_skips_missing_reference(self):
+        stock = wrap(pd.DataFrame({
+            "close": [11., 11., 11., 9.],
+            "open": pd.array([10., pd.NA, 10., 10.], dtype="Float64"),
+        }))
+        assert_that(list(stock["close_x_open"]),
+                    equal_to([False, False, False, True]))
+
     def test_column_sma(self):
         stock = self.get_stock_20days()
         sma_2 = stock["open_2_sma"]
