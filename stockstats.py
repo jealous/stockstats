@@ -439,6 +439,12 @@ class StockDataFrame(pd.DataFrame):
         out[:window] = cumsum[:window]
         return out
 
+    @staticmethod
+    def _non_zero_flags(series: pd.Series) -> np.ndarray:
+        """1.0 for a non-zero value, 0.0 for zero and missing values"""
+        present = series.notna().to_numpy()
+        return (series.values.astype(bool) & present).astype(float)
+
     def _get_c(self, meta: _Meta) -> pd.Series:
         """get the count of column in range (shifts)
 
@@ -447,7 +453,7 @@ class StockDataFrame(pd.DataFrame):
         """
         series = self[meta.column]
         window = meta.as_int
-        arr = series.values.astype(bool).astype(float)
+        arr = self._non_zero_flags(series)
         counts = pd.Series(self._rolling_sum(arr, window), index=series.index)
         self[meta.name] = counts
         return counts
@@ -460,7 +466,7 @@ class StockDataFrame(pd.DataFrame):
         """
         series = self[meta.column]
         window = meta.as_int
-        arr = series.values.astype(bool).astype(float)
+        arr = self._non_zero_flags(series)
         # Reverse, count, then reverse back
         arr_rev = arr[::-1]
         out_rev = self._rolling_sum(arr_rev, window)
