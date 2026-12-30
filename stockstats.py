@@ -2203,19 +2203,18 @@ class StockDataFrame(pd.DataFrame):
 
     def _get_cross(self, key):
         left, op, right = StockDataFrame.parse_cross_column(key)
-        lt_series = self._operand(left) > self._operand(right)
-        # noinspection PyTypeChecker
-        different = np.zeros_like(lt_series)
-        if len(different) > 1:
-            # noinspection PyTypeChecker
-            different[1:] = np.diff(lt_series)
-            different[0] = False
+        left, right = self._operand(left), self._operand(right)
+        above = (left > right).fillna(False)
+        # A cross needs two adjacent bars with both operands present.
+        valid = pd.notna(left) & pd.notna(right)
+        different = above != above.shift(fill_value=False)
+        different &= valid & valid.shift(fill_value=False)
         if op == "x":
             self[key] = different
         elif op == "xu":
-            self[key] = different & lt_series
+            self[key] = different & above
         elif op == "xd":
-            self[key] = different & ~lt_series
+            self[key] = different & ~above
         return self[key]
 
     def _get_compare(self, key):
