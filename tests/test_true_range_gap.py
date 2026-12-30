@@ -31,3 +31,16 @@ def test_true_range_includes_the_gap_to_the_previous_close():
     stock = _stock()
     stock.loc[10:, ["high", "low", "close"]] += 5.0
     assert wrap(stock)["tr"].loc[10] == pytest.approx(6.1)
+
+
+@pytest.mark.parametrize("dtype", ["Int64", "Float64"])
+def test_nullable_true_range_matches_float_after_gaps(dtype):
+    prices = pd.DataFrame({
+        "high": [11, 12, 21, None, 31, 36],
+        "low": [9, 10, 19, None, 29, 34],
+        "close": [10, None, 20, None, 30, 35],
+    })
+    stock = wrap(prices.astype(dtype))
+    expected = wrap(prices.astype(float))
+    assert stock["tr"].tolist() == [2, 2, 2, 0, 2, 6]
+    pd.testing.assert_series_equal(stock["atr_3"], expected["atr_3"])

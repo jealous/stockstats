@@ -670,9 +670,11 @@ class StockDataFrame(pd.DataFrame):
         self[meta.name] = np.where(divisor != 0, (tp - tp_sma) / divisor, 0.0)
 
     def _tr(self):
-        prev_close = self._shift_arr(self.close.values, -1)
-        high = self.high.values
-        low = self.low.values
+        # NumPy fmax skips NaN, but pandas nullable arrays propagate pd.NA.
+        close = self.close.to_numpy(dtype=float, na_value=np.nan)
+        prev_close = self._shift_arr(close, -1)
+        high = self.high.to_numpy(dtype=float, na_value=np.nan)
+        low = self.low.to_numpy(dtype=float, na_value=np.nan)
         c1 = high - low
         c2 = np.abs(high - prev_close)
         c3 = np.abs(low - prev_close)
