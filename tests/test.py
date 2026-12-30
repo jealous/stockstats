@@ -155,6 +155,16 @@ class StockDataFrameTest(TestCase):
         assert_that(list(stock['res_4_c']), contains_exactly(1, 1, 1, 2))
         assert_that(list(stock['res_4_fc']), contains_exactly(2, 1, 1, 1))
 
+    def test_column_count_skips_nullable_values(self):
+        for dtype in ('Int64', 'Float64', 'boolean', 'object'):
+            with self.subTest(dtype=dtype):
+                values = pd.Series([1, pd.NA, 0, 1], dtype=dtype)
+                stock = wrap(pd.DataFrame({'res': values}))
+                assert_that(list(stock['res_2_c']),
+                            contains_exactly(1, 1, 0, 1))
+                assert_that(list(stock['res_2_fc']),
+                            contains_exactly(1, 0, 1, 1))
+
     def test_column_delta(self):
         stock = self.get_stock_20days()
         open_d = stock["open_-1_d"]
@@ -229,6 +239,19 @@ class StockDataFrameTest(TestCase):
                 stock["amount"].loc[next_day] / stock["volume"].loc[next_day]))
             assert_that(stock["cci"].loc[halted], near_to(-131.2469))
             assert_that(stock["cr"].loc[next_day], near_to(103.1152))
+
+    def test_typical_price_with_nullable_inputs(self):
+        for dtype in ("Int64", "Float64", "float64"):
+            with self.subTest(dtype=dtype):
+                stock = wrap(pd.DataFrame({
+                    "close": [11, 12, 13, 14],
+                    "amount": [20, None, 30, 0],
+                    "volume": [2, 3, None, 0],
+                }, dtype=dtype))
+                close = stock["close"].copy()
+                for name in ("tp", "middle"):
+                    self.assertEqual(stock[name].tolist(), [10, 12, 13, 14])
+                    pd.testing.assert_series_equal(stock["close"], close)
 
     def test_cr(self):
         stock = self.get_stock_90days()
@@ -1603,6 +1626,21 @@ class StockDataFrameTest(TestCase):
         f = stock["ftr"]
         assert_that(list(f), equal_to([0.0] * len(stock)))
 
+    def test_ftr_recovers_after_missing_prices(self):
+        for column, dtype in (("high", "float64"), ("low", "Float64")):
+            with self.subTest(column=column, dtype=dtype):
+                prices = pd.Series(range(12), dtype=dtype)
+                stock = wrap(pd.DataFrame({
+                    "high": prices + 1, "low": prices - 1, "close": prices,
+                }))
+                stock.loc[5:6, column] = float("nan")
+                ftr = stock["ftr_3"]
+                self.assertGreater(ftr.iloc[4], 0)
+                self.assertEqual(ftr.iloc[5:9].tolist(), [0.] * 4)
+                # First complete window after the gap starts from neutral.
+                self.assertAlmostEqual(ftr.iloc[9], ftr.iloc[3])
+                self.assertAlmostEqual(ftr.iloc[10], ftr.iloc[4])
+
     def test_rvgi(self):
         stock = self.get_stock_30days()
         r, s = stock["rvgi"], stock["rvgis"]
@@ -1925,11 +1963,15 @@ class DateColumnIndexTest(TestCase):
             assert_that(list(stock.index), contains_exactly(0, 1, 2))
 
     def test_non_string_column_names_are_kept(self):
-        data = pd.DataFrame({'Close': [1.0, 2.0, 3.0], 0: [4, 5, 6]})
-        stock = wrap(data)
-        assert_that(list(stock.columns), contains_exactly('close', 0))
-        assert_that(list(stock['close_2_sma']),
-                    contains_exactly(1.0, 1.5, 2.5))
+        for label in (0, pd.Timestamp('2024-01-01').date()):
+            with self.subTest(label=label):
+                data = pd.DataFrame({'Close': [1., 2., 3.], label: [4, 5, 6]})
+                stock = wrap(data)
+                assert_that(list(stock.columns),
+                            contains_exactly('close', label))
+                assert_that(list(stock[label]), contains_exactly(4, 5, 6))
+                assert_that(list(stock['close_2_sma']),
+                            contains_exactly(1.0, 1.5, 2.5))
 
     def test_multi_ticker_columns(self):
         columns = pd.MultiIndex.from_product([['Close'], ['A', 'B']])
