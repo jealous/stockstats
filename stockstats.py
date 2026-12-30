@@ -784,16 +784,18 @@ class StockDataFrame(pd.DataFrame):
             while dq and dq[0] <= i - window:
                 dq.popleft()
 
-            # Remove smaller/larger elements depending on mode
-            while dq and (
-                (mode == "max" and arr[dq[-1]] <= arr[i])
-                or (mode == "min" and arr[dq[-1]] >= arr[i])
-            ):
-                dq.pop()
+            # A missing value can't be the highest or the lowest one
+            if pd.notna(arr[i]):
+                # Remove smaller/larger elements depending on mode
+                while dq and (
+                    (mode == "max" and arr[dq[-1]] <= arr[i])
+                    or (mode == "min" and arr[dq[-1]] >= arr[i])
+                ):
+                    dq.pop()
 
-            dq.append(i)
+                dq.append(i)
 
-            if i >= window - 1:
+            if i >= window - 1 and dq:
                 out[i] = i - dq[0]  # periods since high/low
 
         return out
