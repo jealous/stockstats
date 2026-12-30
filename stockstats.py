@@ -30,6 +30,7 @@ import functools
 import itertools
 import math
 import re
+import warnings
 from collections import deque
 from typing import Optional, Callable, Union
 
@@ -1028,7 +1029,8 @@ class StockDataFrame(pd.DataFrame):
         else:
             total = self.close.values + self.high.values + self.low.values
             tp = total / 3.0
-        return self.to_series(tp)
+        # Keep missing prices as NaN, zero would count as a price.
+        return pd.Series(tp, index=self.close.index)
 
     def _get_tp(self, meta: _Meta):
         self[meta.name] = self._tp()
@@ -1131,8 +1133,11 @@ class StockDataFrame(pd.DataFrame):
             return pd.Series(nan_arr, index=series.index, name=series.name)
 
         sw = np.lib.stride_tricks.sliding_window_view(arr, window)
-        means = sw.mean(axis=1)
-        mad_vals = np.mean(np.abs(sw - means[:, None]), axis=1)
+        # skip missing values, the moving average does the same
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", category=RuntimeWarning)
+            means = np.nanmean(sw, axis=1)
+            mad_vals = np.nanmean(np.abs(sw - means[:, None]), axis=1)
 
         out = np.zeros(n, dtype=float)
         out[window - 1:] = mad_vals
@@ -1611,9 +1616,11 @@ class StockDataFrame(pd.DataFrame):
         https://www.investopedia.com/articles/trading/11/trading-with-vwap-mvwap.asp
         """
         window = meta.as_int
-        tpv = self.volume * self._tp()
-        rolling_tpv = self.mov_sum(tpv, window).values
-        rolling_vol = self.mov_sum(self.volume, window).values
+        tp = self._tp()
+        # the volume of a bar without a price has no weight
+        volume = self.volume.where(tp.notna())
+        rolling_tpv = self.mov_sum(volume * tp, window).values
+        rolling_vol = self.mov_sum(volume, window).values
         vwma = np.divide(rolling_tpv, rolling_vol,
                          out=np.zeros_like(rolling_tpv, dtype=float),
                          where=rolling_vol != 0)
