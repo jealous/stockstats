@@ -1569,6 +1569,19 @@ class StockDataFrameTest(TestCase):
         f = stock["ftr_15"]
         assert_that(f[20110128], near_to(-1.005))
 
+    def test_ftr_does_not_depend_on_price_scale(self):
+        stock = self.get_stock_90days()
+        expected = stock["ftr"]
+        cheap = wrap(pd.DataFrame(stock[["high", "low", "close"]] * 1e-6))
+        pd.testing.assert_series_equal(
+            pd.Series(cheap["ftr"]), pd.Series(expected))
+
+    def test_ftr_flat_price_is_neutral(self):
+        prices = [10.0] * 30
+        stock = wrap(pd.DataFrame(
+            {"high": prices, "low": prices, "close": prices}))
+        assert_that(list(stock["ftr"]), equal_to([0.0] * 30))
+
     def test_ftr_shorter_than_window(self):
         stock = self.get_stock().within(20110104, 20110110)
         f = stock["ftr"]
