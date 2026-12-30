@@ -2197,7 +2197,7 @@ class StockDataFrame(pd.DataFrame):
 
     def _get_rate(self, _: _Meta):
         """same as percent"""
-        self["rate"] = self.close.pct_change() * 100
+        self["rate"] = self.close.pct_change(fill_method=None) * 100
 
     def _col_diff(self, col):
         ret = self[col].diff()
