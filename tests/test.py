@@ -189,6 +189,12 @@ class StockDataFrameTest(TestCase):
         rate = stock["rate"]
         assert_that(rate.loc[20110107], near_to(4.4198))
 
+    def test_column_rate_requires_adjacent_closes(self):
+        stock = wrap(pd.DataFrame({"close": [10., None, 20., 25.]}))
+        rate = stock["rate"]
+        assert_that(rate.iloc[:3].isna().all(), equal_to(True))
+        assert_that(rate.iloc[3], near_to(25.0))
+
     def test_column_rate_plus2(self):
         stock = self.get_stock_20days()
         open_r = stock["open_2_r"]
