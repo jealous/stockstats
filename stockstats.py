@@ -675,7 +675,9 @@ class StockDataFrame(pd.DataFrame):
         c1 = high - low
         c2 = np.abs(high - prev_close)
         c3 = np.abs(low - prev_close)
-        tr = np.maximum(c1, np.maximum(c2, c3))
+        # without a previous close the range of the bar itself is left, like on
+        # the first bar
+        tr = np.fmax(c1, np.fmax(c2, c3))
         np.nan_to_num(tr, copy=False)
         return self.to_series(tr)
 
