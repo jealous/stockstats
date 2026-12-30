@@ -1068,16 +1068,18 @@ Use `df['log-ret']` to access this column.
 
 #### Cross Upwards and Cross Downwards
 
-Use the pattern `<A>_xu_<B>` to check when A crosses up B.
+Use `<A>_xu_<B>` when A moves from at or below B to above B.
 
-Use the pattern `<A>_xd_<B>` to check when A crosses down B.
+Use `<A>_xd_<B>` when A moves from above B to at or below B.
 
-Use the pattern `<A>_x_<B>` to check when A crosses B.
+Use `<A>_x_<B>` for either direction. A cross requires two consecutive bars
+with both values present. The first bar and any bar immediately after
+a missing value cannot signal a cross.
 
 Examples:
 * `kdjk_x_kdjd` returns a series that marks the cross of KDJK and KDJD
 * `kdjk_xu_kdjd` returns a series that marks where KDJK crosses up KDJD
-* `kdjk_xd_kdjd` returns a series that marks where KDJD crosses down KDJD
+* `kdjk_xd_kdjd` returns a series that marks where KDJK crosses down KDJD
 
 #### Comparisons
 
