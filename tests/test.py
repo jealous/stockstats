@@ -209,6 +209,22 @@ class StockDataFrameTest(TestCase):
         middle = stock["middle"]
         assert_that(middle[20040817], near_to(11.541))
 
+    def test_typical_price_with_amount_on_day_without_trades(self):
+        days = self._supor.index[:60]
+        halted, next_day = days[40], days[41]
+        close = self._supor["close"].loc[days[39]]
+        for no_trade in (0.0, float("nan")):
+            stock = Sdf(self._supor.loc[days].copy())
+            stock.loc[halted, ["high", "low", "close"]] = close
+            stock.loc[halted, ["volume", "amount"]] = no_trade
+
+            tp = stock["tp"]
+            assert_that(tp.loc[halted], near_to(close))
+            assert_that(tp.loc[next_day], near_to(
+                stock["amount"].loc[next_day] / stock["volume"].loc[next_day]))
+            assert_that(stock["cci"].loc[halted], near_to(-131.2469))
+            assert_that(stock["cr"].loc[next_day], near_to(103.1152))
+
     def test_cr(self):
         stock = self.get_stock_90days()
         stock.get("cr")

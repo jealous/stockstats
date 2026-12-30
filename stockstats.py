@@ -1013,7 +1013,13 @@ class StockDataFrame(pd.DataFrame):
 
     def _tp(self) -> pd.Series:
         if "amount" in self:
-            tp = self.amount.values / self.volume.values
+            amount = self.amount.values
+            volume = self.volume.values
+            # amount / volume is undefined on a bar without trades. Use the
+            # close there, a typical price of zero distorts the indicators.
+            tp = self.close.values.astype(float)
+            traded = (volume > 0) & ~np.isnan(amount)
+            np.divide(amount, volume, out=tp, where=traded)
         else:
             total = self.close.values + self.high.values + self.low.values
             tp = total / 3.0

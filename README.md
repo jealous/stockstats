@@ -1166,6 +1166,7 @@ Use `df['middle']` to access this value.
 
 When `amount` is available, `middle = amount / volume`
 This should be more accurate because amount represents the total cash flow.
+On a bar without trades (no `volume` or `amount`), `middle` is the close.
 
 ## Issues
 
