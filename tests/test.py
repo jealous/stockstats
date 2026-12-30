@@ -1873,6 +1873,13 @@ class DateColumnIndexTest(TestCase):
             stock = wrap(self._data(), index_column=index_column)
             assert_that(list(stock.index), contains_exactly(0, 1, 2))
 
+    def test_non_string_column_names_are_kept(self):
+        data = pd.DataFrame({'Close': [1.0, 2.0, 3.0], 0: [4, 5, 6]})
+        stock = wrap(data)
+        assert_that(list(stock.columns), contains_exactly('close', 0))
+        assert_that(list(stock['close_2_sma']),
+                    contains_exactly(1.0, 1.5, 2.5))
+
     def test_multi_ticker_columns(self):
         columns = pd.MultiIndex.from_product([['Close'], ['A', 'B']])
         data = pd.DataFrame([[1.0, 2.0]], columns=columns)

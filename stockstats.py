@@ -2450,6 +2450,8 @@ def _index_by_date_column(df):
 
 def _lower_col_name(name):
     candidates = ("open", "close", "high", "low", "volume", "amount")
+    if not isinstance(name, str):
+        return name
     if name.lower() != name and name.lower() in candidates:
         return name.lower()
     return name
