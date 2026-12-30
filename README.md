@@ -58,6 +58,7 @@ df = wrap(yf.download('AAPL', multi_level_index=False))
 
 Your data should contain these columns (case-insensitive):
 
+* `open`: the opening price of the period (used by BOP and RVGI)
 * `close`: the close price of the period
 * `high`: the highest price of the interval
 * `low`: the lowest price of the interval
