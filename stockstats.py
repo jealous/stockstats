@@ -442,8 +442,7 @@ class StockDataFrame(pd.DataFrame):
     @staticmethod
     def _non_zero_flags(series: pd.Series) -> np.ndarray:
         """1.0 for a non-zero value, 0.0 for zero and missing values"""
-        present = series.notna().to_numpy()
-        return (series.values.astype(bool) & present).astype(float)
+        return (series.notna() & series.ne(0)).to_numpy(dtype=float)
 
     def _get_c(self, meta: _Meta) -> pd.Series:
         """get the count of column in range (shifts)
@@ -705,38 +704,31 @@ class StockDataFrame(pd.DataFrame):
         multiplier = self.SUPERTREND_MUL
         window = meta.as_int
 
-        # Calculate ATR (Assuming get_atr is already optimized/vectorized)
-        atr = self._atr(window).values
+        # Start ATR here too, so missing bars don't contribute zero ranges.
+        valid = pd.notna(high) & pd.notna(low) & pd.notna(close)
+        start = int(valid.argmax()) if valid.any() else len(close)
+        final_ub = np.full(len(close), np.nan)
+        final_lb = np.full(len(close), np.nan)
+        supertrend = np.full(len(close), np.nan)
+        direction = np.zeros(len(close), dtype=np.int8)
 
-        hl2 = (high + low) / 2
-        basic_ub = hl2 + (multiplier * atr)
-        basic_lb = hl2 - (multiplier * atr)
+        if start < len(close):
+            prices = self if start == 0 else StockDataFrame(self.iloc[start:])
+            offset = multiplier * prices._atr(window).values
+            hl2 = (high[start:] + low[start:]) / 2
+            final_ub[start:] = hl2 + offset
+            final_lb[start:] = hl2 - offset
+            supertrend[start] = final_ub[start]
+            direction[start] = -1
 
-        # 2. Initialize recursive arrays
-        final_ub = np.zeros_like(basic_ub)
-        final_lb = np.zeros_like(basic_lb)
-        supertrend = np.zeros_like(basic_ub)
-        direction = np.zeros_like(basic_ub)  # 1 for Up, -1 for Down
-
-        # The first bar has an ATR but no prior bands to carry forward.
-        final_ub[0] = basic_ub[0]
-        final_lb[0] = basic_lb[0]
-        supertrend[0] = final_ub[0]
-        direction[0] = -1
-
-        # 3. The Recursive Loop (Optimized by using raw NumPy arrays)
         # Faster than .apply() because it avoids Pandas overhead per row.
-        for i in range(1, len(close)):
-            # Final Upper Band Logic
-            if basic_ub[i] < final_ub[i - 1] or close[i - 1] > final_ub[i - 1]:
-                final_ub[i] = basic_ub[i]
-            else:
+        for i in range(start + 1, len(close)):
+            # Keep each basic band unless the previous band carries over.
+            if not (final_ub[i] < final_ub[i - 1]
+                    or close[i - 1] > final_ub[i - 1]):
                 final_ub[i] = final_ub[i - 1]
-
-            # Final Lower Band Logic
-            if basic_lb[i] > final_lb[i - 1] or close[i - 1] < final_lb[i - 1]:
-                final_lb[i] = basic_lb[i]
-            else:
+            if not (final_lb[i] > final_lb[i - 1]
+                    or close[i - 1] < final_lb[i - 1]):
                 final_lb[i] = final_lb[i - 1]
 
             # Determine Trend Direction
@@ -1026,12 +1018,12 @@ class StockDataFrame(pd.DataFrame):
 
     def _tp(self) -> pd.Series:
         if "amount" in self:
-            amount = self.amount.values
-            volume = self.volume.values
+            amount = self.amount.to_numpy(dtype=float, na_value=np.nan)
+            volume = self.volume.to_numpy(dtype=float, na_value=np.nan)
             # amount / volume is undefined on a bar without trades. Use the
             # close there, a typical price of zero distorts the indicators.
-            tp = self.close.values.astype(float)
-            traded = (volume > 0) & ~np.isnan(amount)
+            tp = self.close.to_numpy(dtype=float, na_value=np.nan, copy=True)
+            traded = (volume > 0) & np.isfinite(amount)
             np.divide(amount, volume, out=tp, where=traded)
         else:
             total = self.close.values + self.high.values + self.low.values
@@ -1829,8 +1821,8 @@ class StockDataFrame(pd.DataFrame):
         self[meta.name] = pd.Series(kama, index=col.index)
 
     def _ftr(self, window: int) -> pd.Series:
-        high = self.high.values
-        low = self.low.values
+        high = self.high.to_numpy(dtype=float, na_value=np.nan)
+        low = self.low.to_numpy(dtype=float, na_value=np.nan)
         mp = (high + low) * 0.5
         n = len(mp)
         if window > n:
@@ -1855,6 +1847,11 @@ class StockDataFrame(pd.DataFrame):
         v = 0.0
 
         for i in range(window, size):
+            # Keep incomplete windows at zero and reset smoothing.
+            if np.isnan(position[i]):
+                v = 0.0
+                continue
+
             # Update smoothed position (v)
             v = 0.66 * position[i] + 0.67 * v
 
@@ -2470,6 +2467,5 @@ def _lower_col_name(name):
     candidates = ("open", "close", "high", "low", "volume", "amount")
     if not isinstance(name, str):
         return name
-    if name.lower() != name and name.lower() in candidates:
-        return name.lower()
-    return name
+    lower = name.lower()
+    return lower if lower in candidates else name
