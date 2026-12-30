@@ -880,10 +880,11 @@ class StockDataFrame(pd.DataFrame):
         """get the default setting for DMI
 
         including:
-        +DI: 14 periods SMMA of +DM,
-        -DI: 14 periods SMMA of -DM,
+        +DI: 100 times the 14-period SMMA of +DM divided by the 14-period ATR
+        -DI: 100 times the 14-period SMMA of -DM divided by the 14-period ATR
         DX: based on +DI and -DI
-        ADX: 6 periods SMMA of DX
+        ADX: 6-period EMA of DX
+        ADXR: 6-period EMA of ADX
 
         :return:
         """
@@ -924,7 +925,7 @@ class StockDataFrame(pd.DataFrame):
     def _get_ndm(self, meta: _Meta):
         """-DM, negative directional moving accumulation
 
-        If window is not 1, return the SMA of -DM.
+        If window is greater than 1, return the SMMA of -DM.
         """
         self[meta.name] = self._ndm(meta.as_int)
 

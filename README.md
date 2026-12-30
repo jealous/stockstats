@@ -173,7 +173,7 @@ will be re-evaluated the next time you access them.
 | Aroon | `aroon` | 25 | Aroon Oscillator |
 | Ichimoku | `ichimoku` | 9, 26, 52 | Ichimoku Cloud |
 | CR | `cr` | 26 | Energy Index |
-| DMI | `pdi`, `ndi`, `adx` | 14 | Directional Movement Index |
+| DMI | `pdi`, `ndi`, `dx`, `adx`, `adxr` | 14 (DI/DX), 6 (ADX/ADXR) | Directional Movement Index |
 | TRIX | `trix` | 12 | Triple Exponential Average |
 | WT | `wt1`, `wt2` | 10, 21 | Wave Trend |
 | SSL | `ssl`, `ssl_up`, `ssl_down` | 10 | SSL Channel |
@@ -624,8 +624,8 @@ It has several lines:
 * `df['pdi']` is the positive directional movement line (+DI)
 * `df['ndi']` is the negative directional movement line (-DI)
 * `df['dx']` is the directional index (DX)
-* `df['adx']` is the average directional index (ADX)
-* `df['adxr']` is an EMA for ADX
+* `df['adx']` is the average directional index (ADX), a 6-period EMA of DX by default
+* `df['adxr']` is a 6-period EMA of ADX by default
 
 It has several parameters.
 
