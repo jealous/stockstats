@@ -1375,6 +1375,11 @@ class StockDataFrame(pd.DataFrame):
         divisor = window * x2_sum - x_sum ** 2
 
         sw = np.lib.stride_tricks.sliding_window_view(arr, window)
+        if correlation:
+            # The correlation doesn't depend on the price level.  Measure from
+            # the first value of the window, or the level hides small moves.
+            sw = sw - sw[:, :1]
+
         y_sum = sw.sum(axis=1)
         xy_sum = np.dot(sw, x)
 
