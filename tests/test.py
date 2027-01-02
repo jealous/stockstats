@@ -1603,6 +1603,23 @@ class StockDataFrameTest(TestCase):
         expected = np.corrcoef(np.arange(12), volume)[0, 1]
         assert_that(stock["volume_12_cti"].iloc[-1], near_to(expected))
 
+    @staticmethod
+    def test_cti_does_not_depend_on_price_level():
+        import numpy as np
+        moves = np.array([3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5, 8]) * 0.25
+        expected = np.corrcoef(np.arange(12), moves)[0, 1]
+        for level in (0.0, 1e2, 1e5, 1e7, 1e9):
+            stock = StockDataFrame.retype(
+                pd.DataFrame(dict(close=level + moves)))
+            assert_that(stock["cti"].iloc[-1], close_to(expected, 1e-12))
+
+    @staticmethod
+    def test_cti_of_flat_prices_is_undefined():
+        for price in (0.07, 0.1, 10.1, 33.33, 101.37, 1234.56):
+            stock = StockDataFrame.retype(
+                pd.DataFrame(dict(close=[price] * 12)))
+            assert_that(pd.isna(stock["cti"].iloc[-1]), equal_to(True))
+
     def test_ftr(self):
         stock = self.get_stock_90days()
         f = stock["ftr"]
